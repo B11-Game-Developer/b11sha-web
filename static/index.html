@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B11杀 · 联机大厅</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ═══ 未登录：三国杀十周年风格全屏立绘登录页 ═══ -->
+  <main id="auth-view" class="auth-stage hidden" aria-label="登录与注册">
+    <div id="auth-bg" class="stage-bg" aria-hidden="true"></div>
+    <div id="auth-chrono-stage" class="centered hidden" aria-hidden="true"></div>
+    <div class="stage-vignette" aria-hidden="true"></div>
+    <div class="stage-embers" aria-hidden="true"></div>
+
+    <!-- 封面正上方 B11殺 动态书法标题 -->
+    <div class="title-logo-wrap" aria-hidden="true">
+      <img class="title-logo" src="/static/assets/b11sha_logo.png" alt="B11殺" />
+      <div class="title-logo-sheen"></div>
+    </div>
+
+    <!-- 右边栏：仅图标 + 文字的登录/注册入口 -->
+    <aside class="auth-rail" aria-label="账号入口">
+      <button id="rail-login-btn" class="rail-btn" type="button">
+        <span class="rail-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+            <polyline points="10 17 15 12 10 7"/>
+            <line x1="15" y1="12" x2="3" y2="12"/>
+          </svg>
+        </span>
+        <span class="rail-label">登录</span>
+      </button>
+      <button id="rail-register-btn" class="rail-btn" type="button">
+        <span class="rail-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="8.5" cy="7" r="4"/>
+            <line x1="20" y1="8" x2="20" y2="14"/>
+            <line x1="23" y1="11" x2="17" y2="11"/>
+          </svg>
+        </span>
+        <span class="rail-label">注册</span>
+      </button>
+    </aside>
+
+    <!-- 底部居中极简小字提示 -->
+    <p id="press-start-hint" class="press-start-hint">点击任意位置进入游戏</p>
+
+    <!-- 默认隐藏的登录/注册弹窗 -->
+    <div id="auth-modal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-label="登录与注册">
+      <div id="auth-modal-backdrop" class="auth-modal-backdrop"></div>
+      <section class="plaque auth-plaque">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+        <button id="auth-modal-close" class="modal-close" type="button" aria-label="关闭">×</button>
+
+        <div class="plaque-tabs" role="tablist">
+          <button id="tab-login" class="plaque-tab active" type="button" role="tab" aria-selected="true">账号登录</button>
+          <button id="tab-register" class="plaque-tab" type="button" role="tab" aria-selected="false">新兵注册</button>
+        </div>
+
+        <form id="login-form" class="form" novalidate>
+          <label class="field">
+            <span>主公账号</span>
+            <input name="account" type="text" autocomplete="username" placeholder="例如 yutianyu" required />
+          </label>
+          <label class="field">
+            <span>登录密码</span>
+            <input name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required />
+          </label>
+          <button class="sgs-btn crimson lg full" type="submit">踏入沙场</button>
+          <p class="hint">
+            示例：<code>yutianyu</code> / <code>wangsiyuan</code>，密码 <code>ChangeMe123!</code>
+          </p>
+        </form>
+
+        <form id="register-form" class="form hidden" novalidate>
+          <div class="grid-2">
+            <label class="field">
+              <span>账号 <em class="req">*</em></span>
+              <input name="account" type="text" autocomplete="username" placeholder="3-32位字母/数字" required />
+            </label>
+            <label class="field">
+              <span>昵称 <em class="req">*</em></span>
+              <input name="nickname" type="text" autocomplete="nickname" placeholder="名号" required />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>密码 <em class="req">*</em></span>
+            <input name="password" type="password" autocomplete="new-password" placeholder="至少 6 位字符" required />
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>性别</span>
+              <select name="gender">
+                <option value="unknown">保密</option>
+                <option value="male">男</option>
+                <option value="female">女</option>
+                <option value="other">其他</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>初始段位</span>
+              <input id="reg-rank" name="rank_tier" type="text" value="未定级" placeholder="如：校尉" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>头像（武将标识或 URL）</span>
+            <input id="reg-avatar" name="avatar" type="text" placeholder="点击下方选择武将头像" />
+          </label>
+          <div class="avatar-chips">
+            <button type="button" class="avatar-chip" data-target="reg-avatar" data-value="b11__yutianyu">
+              <img src="/static/assets/generals/b11__yutianyu.jpg" alt="" />于天雨
+            </button>
+            <button type="button" class="avatar-chip" data-target="reg-avatar" data-value="b11__wangsiyuan">
+              <img src="/static/assets/generals/b11__wangsiyuan.jpg" alt="" />王思远
+            </button>
+            <button type="button" class="chip" data-target="reg-avatar" data-value="">清空</button>
+          </div>
+
+          <button class="sgs-btn crimson lg full" type="submit">注册并进入</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- ═══ 已登录：三国杀十周年风格主大厅 ═══ -->
+  <div id="lobby-shell" class="lobby-shell hidden">
+    <div id="lobby-bg" class="stage-bg lobby-bg" aria-hidden="true"></div>
+    <div id="lobby-chrono-stage" class="hidden" aria-hidden="true"></div>
+    <div class="stage-vignette lobby-vignette" aria-hidden="true"></div>
+    <button id="showcase-exit-btn" class="sgs-btn gold sm showcase-exit-btn hidden" type="button">退出鉴赏 (Esc)</button>
+
+    <!-- 顶部官阶与状态栏 -->
+    <header class="sgs-topbar">
+      <button id="topbar-profile-btn" class="player-crest" type="button" title="查看个人资料">
+        <div class="avatar-frame">
+          <div id="nav-avatar" class="avatar"></div>
+        </div>
+        <div class="crest-info">
+          <div class="crest-name-row">
+            <strong id="nav-nickname">—</strong>
+            <span id="nav-gender-tag" class="gender-tag"></span>
+          </div>
+          <span id="nav-rank" class="rank-ribbon">未定级</span>
+        </div>
+      </button>
+
+      <div class="topbar-right">
+        <div class="stat-capsule" title="当前大厅房间数">
+          <span class="capsule-dot crimson"></span>
+          <span class="capsule-label">房间</span>
+          <strong id="stat-rooms">0</strong>
+        </div>
+        <div class="stat-capsule" title="已注册玩家总数">
+          <span class="capsule-dot gold"></span>
+          <span class="capsule-label">主公</span>
+          <strong id="stat-players">0</strong>
+        </div>
+        <div class="stat-capsule" title="B11 扩展武将数">
+          <span class="capsule-dot jade"></span>
+          <span class="capsule-label">武将</span>
+          <strong id="stat-generals">0</strong>
+        </div>
+        <button id="logout-btn" class="sgs-btn ghost sm" type="button">退出</button>
+      </div>
+    </header>
+
+    <!-- 主内容舞台 -->
+    <main class="lobby-main">
+      <!-- 页面 0：主大厅（看板将 + 模式大牌匾） -->
+      <section id="page-home" class="page page-home">
+        <div class="mascot-area">
+          <div class="mascot-vertical">
+            <span id="mascot-kingdom" class="kingdom-medallion qun">群</span>
+            <span id="mascot-title" class="mascot-title">智谋绝代</span>
+            <h1 id="mascot-name" class="mascot-name gold-title">王思远</h1>
+            <div class="mascot-actions">
+              <button id="swap-mascot-btn" class="sgs-btn ghost xs" type="button">更换看板</button>
+              <button id="showcase-btn" class="sgs-btn gold xs" type="button">居中鉴赏</button>
+            </div>
+          </div>
+          <div id="home-active-banner" class="plaque active-banner hidden">
+            <span class="corner tl"></span><span class="corner br"></span>
+            <div class="active-banner-text">
+              <strong id="home-active-title">已在房间中</strong>
+              <span id="home-active-sub" class="muted-gold">点击返回牌桌</span>
+            </div>
+            <button id="home-return-room-btn" class="sgs-btn gold sm" type="button">返回房间</button>
+          </div>
+        </div>
+
+        <div class="mode-board" aria-label="游戏模式入口">
+          <button type="button" class="mode-banner hero-mode" data-quick-mode="身份局" data-quick-cap="5">
+            <span class="mode-eyebrow">CLASSIC · 5-8人</span>
+            <strong class="gold-title">身份模式</strong>
+            <span class="mode-desc">主忠反内 · 运筹帷幄</span>
+          </button>
+
+          <div class="mode-row">
+            <button type="button" class="mode-banner jade-mode" data-quick-mode="国战" data-quick-cap="6">
+              <span class="mode-eyebrow">KINGDOM · 6人</span>
+              <strong class="gold-title">国战模式</strong>
+              <span class="mode-desc">珠联璧合 · 逐鹿中原</span>
+            </button>
+            <button type="button" class="mode-banner amber-mode" data-quick-mode="欢乐成双" data-quick-cap="4">
+              <span class="mode-eyebrow">2V2 · 4人</span>
+              <strong class="gold-title">欢乐成双</strong>
+              <span class="mode-desc">双人排位 · 默契配合</span>
+            </button>
+          </div>
+
+          <div class="mode-row">
+            <button type="button" class="mode-banner slate-mode" data-quick-mode="单挑" data-quick-cap="2">
+              <span class="mode-eyebrow">1V1 · 2人</span>
+              <strong class="gold-title">演武单挑</strong>
+              <span class="mode-desc">狭路相逢 · 勇者胜</span>
+            </button>
+            <button type="button" class="mode-banner bronze-mode" data-goto="rooms">
+              <span class="mode-eyebrow">CUSTOM · 联机</span>
+              <strong class="gold-title">房间大厅</strong>
+              <span class="mode-desc">浏览 / 自定义开房</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 页面 1：房间大厅与牌桌 -->
+      <section id="page-rooms" class="page page-panel hidden">
+        <section id="active-room-panel" class="plaque active-room hidden"></section>
+
+        <div class="plaque panel-box">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="panel-head">
+            <div>
+              <h2 class="gold-title">创建房间</h2>
+              <p class="muted-gold">所有房间、座位、选将与准备状态均实时写入 SQLite 数据库。</p>
+            </div>
+          </div>
+          <form id="create-room-form" class="create-room-form">
+            <input id="room-name" name="name" type="text" placeholder="输入房间名称（如：B11 军争房）" required />
+            <select id="room-mode" name="mode">
+              <option value="身份局">身份局</option>
+              <option value="国战">国战</option>
+              <option value="欢乐成双">欢乐成双</option>
+              <option value="单挑">单挑</option>
+            </select>
+            <select id="room-cap" name="max_players">
+              <option value="2">2 人</option>
+              <option value="4">4 人</option>
+              <option value="5" selected>5 人</option>
+              <option value="6">6 人</option>
+              <option value="8">8 人</option>
+            </select>
+            <button class="sgs-btn crimson" type="submit">开启房间</button>
+          </form>
+        </div>
+
+        <div class="plaque panel-box">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="panel-head">
+            <h2 class="gold-title">对局房间列表</h2>
+            <button id="refresh-rooms-btn" class="sgs-btn ghost sm" type="button">刷新</button>
+          </div>
+          <div id="rooms-list" class="rooms-grid"></div>
+        </div>
+      </section>
+
+      <!-- 页面 2：武将一览 -->
+      <section id="page-generals" class="page page-panel hidden">
+        <div class="plaque panel-box">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="panel-head">
+            <div>
+              <h2 class="gold-title">武将一览 · b11sha-diy</h2>
+              <p class="muted-gold">同步自仓库 <code>pkg/generals</code> 与 <code>pkg/skills</code>，可一键设为头像或大厅看板。</p>
+            </div>
+          </div>
+          <div id="generals-grid" class="generals-grid"></div>
+        </div>
+      </section>
+
+      <!-- 页面 3：玩家榜 -->
+      <section id="page-players" class="page page-panel hidden">
+        <div class="plaque panel-box">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="panel-head">
+            <div>
+              <h2 class="gold-title">群雄榜</h2>
+              <p class="muted-gold">实时读取 SQLite <code>users</code> 表全部注册主公。</p>
+            </div>
+            <button id="refresh-players-btn" class="sgs-btn ghost sm" type="button">刷新</button>
+          </div>
+          <div id="players-list" class="players-grid"></div>
+        </div>
+      </section>
+
+      <!-- 页面 4：个人资料 -->
+      <section id="page-profile" class="page page-panel hidden">
+        <div class="plaque panel-box profile-hero">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="avatar-frame lg">
+            <div id="avatar-box" class="avatar lg"></div>
+          </div>
+          <div>
+            <div class="crest-name-row">
+              <h2 id="profile-nickname" class="gold-title">—</h2>
+              <span id="profile-rank-badge" class="rank-ribbon">未定级</span>
+            </div>
+            <p class="muted-gold">账号 <code id="profile-account">—</code> · <span id="profile-gender">—</span></p>
+            <p class="muted-gold sm" id="profile-avatar-label">头像标识：未设置</p>
+          </div>
+        </div>
+
+        <div class="grid-panels">
+          <section class="plaque panel-box">
+            <span class="corner tl"></span><span class="corner tr"></span>
+            <h3 class="gold-title">修改将印资料</h3>
+            <form id="profile-form" class="form" novalidate>
+              <label class="field">
+                <span>主公昵称</span>
+                <input id="edit-nickname" name="nickname" type="text" required />
+              </label>
+              <div class="grid-2">
+                <label class="field">
+                  <span>官阶 / 段位</span>
+                  <input id="edit-rank" name="rank_tier" type="text" required />
+                </label>
+                <label class="field">
+                  <span>性别</span>
+                  <select id="edit-gender" name="gender">
+                    <option value="unknown">保密</option>
+                    <option value="male">男</option>
+                    <option value="female">女</option>
+                    <option value="other">其他</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>头像标识 / URL</span>
+                <input id="edit-avatar" name="avatar" type="text" placeholder="b11__yutianyu 或 https://..." />
+              </label>
+              <div class="avatar-chips">
+                <button type="button" class="avatar-chip" data-target="edit-avatar" data-value="b11__yutianyu">
+                  <img src="/static/assets/generals/b11__yutianyu.jpg" alt="" />于天雨
+                </button>
+                <button type="button" class="avatar-chip" data-target="edit-avatar" data-value="b11__wangsiyuan">
+                  <img src="/static/assets/generals/b11__wangsiyuan.jpg" alt="" />王思远
+                </button>
+                <button type="button" class="chip" data-target="edit-avatar" data-value="">清空</button>
+              </div>
+              <button class="sgs-btn gold" type="submit">保存资料</button>
+            </form>
+          </section>
+
+          <section class="plaque panel-box">
+            <span class="corner tl"></span><span class="corner tr"></span>
+            <h3 class="gold-title">更换密令</h3>
+            <form id="password-form" class="form" novalidate>
+              <label class="field">
+                <span>原密码</span>
+                <input name="old_password" type="password" autocomplete="current-password" required />
+              </label>
+              <label class="field">
+                <span>新密码</span>
+                <input name="new_password" type="password" autocomplete="new-password" placeholder="至少 6 位字符" required />
+              </label>
+              <button class="sgs-btn crimson" type="submit">更新密码</button>
+            </form>
+            <dl class="timestamps">
+              <div><dt>入籍时间 (UTC)</dt><dd id="profile-created">—</dd></div>
+              <div><dt>最近变更 (UTC)</dt><dd id="profile-updated">—</dd></div>
+            </dl>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部鎏金功能栏 -->
+    <nav class="sgs-dock" aria-label="底部功能栏">
+      <button class="dock-btn active" type="button" data-page="home">
+        <span class="dock-glyph">殿</span><span>主大厅</span>
+      </button>
+      <button class="dock-btn" type="button" data-page="rooms">
+        <span class="dock-glyph">阵</span><span>房间</span>
+      </button>
+      <button class="dock-btn" type="button" data-page="generals">
+        <span class="dock-glyph">将</span><span>武将</span>
+      </button>
+      <button class="dock-btn" type="button" data-page="players">
+        <span class="dock-glyph">榜</span><span>群雄榜</span>
+      </button>
+      <button class="dock-btn" type="button" data-page="profile">
+        <span class="dock-glyph">印</span><span>资料</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/static/chrono-stage.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
