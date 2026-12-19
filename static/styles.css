@@ -1191,11 +1191,11 @@ input::placeholder { color: rgba(184, 164, 130, 0.48); }
   pointer-events: none;
   mix-blend-mode: screen;
   opacity: 0.42;
-  -webkit-mask-image: url("/static/assets/generals/b11__wangsiyuan_cutout.png");
+  -webkit-mask-image: var(--sprite-url, url("/static/assets/generals/b11__wangsiyuan_cutout.png"));
   -webkit-mask-size: contain;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center bottom;
-  mask-image: url("/static/assets/generals/b11__wangsiyuan_cutout.png");
+  mask-image: var(--sprite-url, url("/static/assets/generals/b11__wangsiyuan_cutout.png"));
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center bottom;
@@ -1844,4 +1844,94 @@ input::placeholder { color: rgba(184, 164, 130, 0.48); }
   .chrono-cards-layer {
     display: none !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   于天雨「千本鸟居」· 樱花参道
+   ═══════════════════════════════════════════════════════════════ */
+.chrono-stage.theme-divine .chrono-backdrop {
+  background:
+    radial-gradient(ellipse 68% 74% at var(--stage-cx) 46%, rgba(210, 174, 245, 0.12) 0%, rgba(28, 18, 42, 0.08) 52%, rgba(10, 8, 16, 0.30) 100%),
+    linear-gradient(180deg, rgba(12, 10, 22, 0.20) 0%, rgba(12, 10, 22, 0.02) 45%, rgba(10, 8, 16, 0.24) 100%),
+    url("/static/assets/generals/torii_sakura.webp") center center / cover no-repeat;
+  filter: saturate(1.05) brightness(1.06);
+}
+.chrono-stage.theme-divine .chrono-lantern-glows {
+  background: radial-gradient(ellipse at 65% 57%, #ffb49455, transparent 36%);
+}
+.chrono-stage.theme-divine .divine-halo-svg { opacity: .35; }
+.chrono-stage.theme-divine .chrono-particles { z-index: 9; pointer-events: none; }
+
+.chrono-stage.theme-divine .chrono-clock-wrap {
+  filter: drop-shadow(0 0 36px rgba(255, 176, 128, 0.28)) drop-shadow(0 16px 34px rgba(0, 0, 0, 0.55));
+}
+
+.chrono-stage.theme-divine .pedestal-beam {
+  background: linear-gradient(180deg, rgba(255, 170, 182, 0) 0%, rgba(255, 198, 136, 0.14) 55%, rgba(244, 152, 164, 0.28) 100%);
+}
+
+.chrono-stage.theme-divine .ring-outer {
+  border-color: rgba(244, 206, 132, 0.72);
+  box-shadow: 0 0 24px rgba(255, 132, 148, 0.34), inset 0 0 18px rgba(244, 206, 132, 0.24);
+}
+
+.chrono-stage.theme-divine .ring-mid {
+  border-color: rgba(255, 148, 164, 0.72);
+}
+
+.chrono-stage.theme-divine .ring-inner {
+  border-color: rgba(255, 236, 186, 0.85);
+  box-shadow: 0 0 18px rgba(255, 142, 158, 0.52);
+}
+
+.chrono-stage.theme-divine .pedestal-core {
+  background: radial-gradient(ellipse at center, rgba(255, 188, 198, 0.52) 0%, rgba(244, 198, 118, 0.32) 44%, transparent 74%);
+}
+
+.chrono-stage.theme-divine .chrono-figure {
+  filter: drop-shadow(0 0 20px rgba(255, 194, 142, 0.28)) drop-shadow(0 18px 28px rgba(0, 0, 0, 0.65));
+}
+
+.chrono-stage.theme-divine .chrono-echo {
+  opacity: 0.16;
+  filter: hue-rotate(-14deg) saturate(1.6) brightness(1.18) blur(2.6px);
+}
+
+.chrono-stage.theme-divine .chrono-sheen::before {
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 178, 192, 0.34) 47%,
+    rgba(255, 246, 214, 0.62) 50%,
+    rgba(255, 198, 138, 0.28) 53%,
+    transparent 62%
+  );
+}
+
+.chrono-stage.theme-divine .chrono-cards-layer { display: none; }
+@media (max-aspect-ratio: 4/5) {
+  .auth-stage .chrono-stage.centered.theme-divine .chrono-actor-wrap {
+    width: min(49vh, 88vw);
+    height: min(57vh, 106vw);
+    margin-left: calc(min(49vh, 88vw) * -0.5);
+    bottom: 15vh;
+  }
+  .chrono-stage.theme-divine .chrono-backdrop { background-position: 61% center; }
+}
+
+.auth-modal .auth-plaque {
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
+/* 樱白书法仅随于天雨主题启用，保留原图笔触与明暗。 */
+.theme-divine ~ .title-logo-wrap .title-logo {
+  animation: none;
+  filter: grayscale(1) sepia(.68) hue-rotate(276deg) saturate(1.85) brightness(1.27)
+    drop-shadow(0 3px 4px #460d2c) drop-shadow(0 7px 16px #230822e0)
+    drop-shadow(0 0 12px #ff88b980);
+}
+.theme-divine ~ .title-logo-wrap .title-logo-sheen::before {
+  background: linear-gradient(108deg, transparent 38%, #ffc1dc70 46%, #fffaff 50%, #ffbedf80 54%, transparent 62%);
 }

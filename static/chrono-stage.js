@@ -312,10 +312,136 @@
     return svg;
   }
 
+  const THEMES = {
+    b11__wangsiyuan: {
+      key: "chrono",
+      name: "王思远",
+      sprite: "/static/assets/generals/b11__wangsiyuan_cutout.png",
+    },
+    b11__yutianyu: {
+      key: "divine",
+      name: "于天雨",
+      sprite: "/static/assets/generals/b11__yutianyu_cutout.png",
+    },
+  };
+
+  function createDivineHaloSVG() {
+    const svg = svgEl("svg", {
+      viewBox: "0 0 1000 1000",
+      class: "chrono-clock-svg divine-halo-svg",
+      "aria-hidden": "true",
+    });
+
+    const defs = svgEl("defs");
+    const goldGrad = svgEl("linearGradient", { id: "dh-gold", x1: "0%", y1: "0%", x2: "100%", y2: "100%" });
+    goldGrad.append(
+      svgEl("stop", { offset: "0%", "stop-color": "#fff5d6" }),
+      svgEl("stop", { offset: "48%", "stop-color": "#e2b562" }),
+      svgEl("stop", { offset: "100%", "stop-color": "#9a6328" }),
+    );
+    const roseGlow = svgEl("filter", { id: "dh-glow", x: "-30%", y: "-30%", width: "160%", height: "160%" });
+    roseGlow.append(
+      svgEl("feGaussianBlur", { stdDeviation: "4", result: "blur" }),
+      svgEl("feMerge", {}),
+    );
+    roseGlow.lastChild.append(
+      svgEl("feMergeNode", { in: "blur" }),
+      svgEl("feMergeNode", { in: "SourceGraphic" }),
+    );
+    defs.append(goldGrad, roseGlow);
+    svg.appendChild(defs);
+
+    const cx = 500;
+    const cy = 500;
+
+    // 外层慢转神纹金环 + 12 道星芒
+    const outer = svgEl("g", { class: "clock-gear-slow" });
+    outer.appendChild(svgEl("circle", { cx, cy, r: 462, fill: "none", stroke: "url(#dh-gold)", "stroke-width": 3, opacity: "0.85" }));
+    outer.appendChild(svgEl("circle", { cx, cy, r: 442, fill: "none", stroke: "rgba(255,214,158,0.52)", "stroke-width": 1.4, "stroke-dasharray": "12 8 3 8" }));
+    outer.appendChild(svgEl("circle", { cx, cy, r: 386, fill: "none", stroke: "url(#dh-gold)", "stroke-width": 2, opacity: "0.7" }));
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30) * (Math.PI / 180);
+      const isMajor = i % 3 === 0;
+      const r1 = 386;
+      const r2 = isMajor ? 484 : 464;
+      outer.appendChild(svgEl("line", {
+        x1: (cx + Math.cos(a) * r1).toFixed(1),
+        y1: (cy + Math.sin(a) * r1).toFixed(1),
+        x2: (cx + Math.cos(a) * r2).toFixed(1),
+        y2: (cy + Math.sin(a) * r2).toFixed(1),
+        stroke: isMajor ? "#fff0c4" : "rgba(232,188,116,0.7)",
+        "stroke-width": isMajor ? 3 : 1.6,
+      }));
+      // 外环菱形星点
+      const rx = cx + Math.cos(a) * 414;
+      const ry = cy + Math.sin(a) * 414;
+      outer.appendChild(svgEl("circle", {
+        cx: rx.toFixed(1),
+        cy: ry.toFixed(1),
+        r: isMajor ? 6 : 3.2,
+        fill: isMajor ? "#ff98a4" : "#f6d99a",
+        filter: isMajor ? "url(#dh-glow)" : "",
+      }));
+    }
+    svg.appendChild(outer);
+
+    // 中层反向旋转八角星阵 + 6 枚环绕神辉玉珠（呼应于天雨 6 体力上限）
+    const mid = svgEl("g", { class: "clock-gear-rev" });
+    mid.appendChild(svgEl("circle", { cx, cy, r: 332, fill: "none", stroke: "rgba(245,156,168,0.5)", "stroke-width": 1.6 }));
+    mid.appendChild(svgEl("circle", { cx, cy, r: 264, fill: "none", stroke: "url(#dh-gold)", "stroke-width": 1.8, "stroke-dasharray": "6 10" }));
+    // 双重交错正方星阵（八芒星）
+    for (let rot = 0; rot < 2; rot++) {
+      const pts = [];
+      for (let i = 0; i < 4; i++) {
+        const a = (i * 90 + rot * 45) * (Math.PI / 180);
+        pts.push(`${(cx + Math.cos(a) * 332).toFixed(1)},${(cy + Math.sin(a) * 332).toFixed(1)}`);
+      }
+      mid.appendChild(svgEl("polygon", {
+        points: pts.join(" "),
+        fill: "rgba(232, 180, 102, 0.05)",
+        stroke: rot === 0 ? "rgba(244,214,148,0.58)" : "rgba(255,154,168,0.45)",
+        "stroke-width": 1.6,
+      }));
+    }
+    // 6 枚神辉玉珠
+    for (let i = 0; i < 6; i++) {
+      const a = (i * 60 - 90) * (Math.PI / 180);
+      const ox = cx + Math.cos(a) * 332;
+      const oy = cy + Math.sin(a) * 332;
+      mid.appendChild(svgEl("circle", {
+        cx: ox.toFixed(1), cy: oy.toFixed(1), r: 12,
+        fill: i === 0 ? "#ff6b7c" : "rgba(255, 224, 152, 0.25)",
+        stroke: "#fff0c4",
+        "stroke-width": 2,
+        filter: "url(#dh-glow)",
+      }));
+    }
+    svg.appendChild(mid);
+
+    // 内层柔和莲瓣弧光
+    const inner = svgEl("g", { class: "clock-gear-slow" });
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30) * (Math.PI / 180);
+      inner.appendChild(svgEl("line", {
+        x1: (cx + Math.cos(a) * 140).toFixed(1),
+        y1: (cy + Math.sin(a) * 140).toFixed(1),
+        x2: (cx + Math.cos(a) * 235).toFixed(1),
+        y2: (cy + Math.sin(a) * 235).toFixed(1),
+        stroke: "rgba(255,222,164,0.32)",
+        "stroke-width": 1.4,
+      }));
+    }
+    svg.appendChild(inner);
+
+    return svg;
+  }
+
   class ChronoStage {
     constructor(container, spriteUrl) {
       this.container = container;
       this.spriteUrl = spriteUrl;
+      this.themeId = "b11__wangsiyuan";
+      this.themeKey = "chrono";
       this.active = false;
       this.rafId = null;
       this.particles = [];
@@ -350,17 +476,20 @@
       this.driftWrap.appendChild(createDriftLayer());
       this.container.appendChild(this.driftWrap);
 
-      // 巨型时钟层（视差远景）
+      // 巨型时钟 / 神域光轮层（视差远景）
       this.clockWrap = document.createElement("div");
       this.clockWrap.className = "chrono-clock-wrap";
       const clock = createClockSVG();
+      this.clockSvg = clock.svg;
       this.hourHand = clock.hourHand;
       this.minHand = clock.minHand;
       this.secHand = clock.secHand;
       this.sweep = clock.sweep;
       this.clockCx = clock.cx;
       this.clockCy = clock.cy;
-      this.clockWrap.appendChild(clock.svg);
+      this.haloSvg = createDivineHaloSVG();
+      this.haloSvg.classList.add("hidden");
+      this.clockWrap.append(this.clockSvg, this.haloSvg);
       this.container.appendChild(this.clockWrap);
 
       // 粒子 Canvas（中景时砂与微光）
@@ -400,14 +529,18 @@
       echo.src = this.spriteUrl;
       echo.alt = "";
       echo.setAttribute("aria-hidden", "true");
+      this.echoEl = echo;
 
       const sprite = document.createElement("img");
       sprite.className = "chrono-sprite chrono-main-sprite";
       sprite.src = this.spriteUrl;
       sprite.alt = "王思远";
+      this.spriteEl = sprite;
 
       const sheen = document.createElement("div");
       sheen.className = "chrono-sheen";
+      sheen.style.setProperty("--sprite-url", `url("${this.spriteUrl}")`);
+      this.sheenEl = sheen;
 
       figure.append(echo, sprite, sheen);
       this.actorWrap.appendChild(figure);
@@ -444,7 +577,9 @@
 
     _initParticles() {
       this.particles = [];
-      const count = 44;
+      const count = this.themeKey === "divine"
+        ? Math.max(36, Math.min(110, Math.round(this.width / 14))) : 44;
+      this.stillPetals = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       for (let i = 0; i < count; i++) {
         this.particles.push(this._spawnParticle(true));
       }
@@ -586,19 +721,45 @@
     }
 
     _spawnParticle(randomY = false) {
-      const isCyan = Math.random() < 0.55;
-      const isRune = Math.random() < 0.14;
+      const isDivine = this.themeKey === "divine";
+      const isAlt = Math.random() < 0.55;
+      const isPetal = isDivine;
+      const isRune = !isDivine && Math.random() < 0.14;
       return {
         x: Math.random() * this.width,
-        y: randomY ? Math.random() * this.height : this.height + 16,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: -(0.22 + Math.random() * 0.55),
-        r: isRune ? 11 + Math.random() * 6 : 1.1 + Math.random() * 2.4,
-        alpha: 0.2 + Math.random() * 0.65,
+        y: randomY ? Math.random() * this.height : (isPetal ? -16 : this.height + 16),
+        vx: (Math.random() - 0.5) * (isPetal ? 0.55 : 0.25),
+        vy: isPetal ? 0.35 + Math.random() * 0.45 : -(0.22 + Math.random() * 0.55),
+        r: isRune ? 11 + Math.random() * 6 : (isPetal ? 3 + Math.random() ** 2 * 10 : 1.1 + Math.random() * 2.4),
+        alpha: 0.22 + Math.random() * 0.65,
         phase: Math.random() * Math.PI * 2,
-        color: isCyan ? "94, 242, 210" : "238, 198, 118",
+        color: isDivine
+          ? (isAlt ? "255, 186, 211" : "255, 232, 239")
+          : (isAlt ? "94, 242, 210" : "238, 198, 118"),
         rune: isRune ? ROMANS[Math.floor(Math.random() * ROMANS.length)] : null,
+        petal: isPetal,
       };
+    }
+
+    setTheme(generalId) {
+      const cfg = THEMES[generalId] || THEMES.b11__wangsiyuan;
+      this.themeId = generalId in THEMES ? generalId : "b11__wangsiyuan";
+      this.themeKey = cfg.key;
+      const isDivine = cfg.key === "divine";
+
+      this.container.classList.toggle("theme-divine", isDivine);
+      this.container.classList.toggle("theme-chrono", !isDivine);
+      this.clockSvg.classList.toggle("hidden", isDivine);
+      this.haloSvg.classList.toggle("hidden", !isDivine);
+      this.driftWrap.classList.toggle("hidden", isDivine);
+      this.clockReadout.classList.toggle("hidden", isDivine);
+
+      this.spriteUrl = cfg.sprite;
+      this.echoEl.src = cfg.sprite;
+      this.spriteEl.src = cfg.sprite;
+      this.spriteEl.alt = cfg.name;
+      this.sheenEl.style.setProperty("--sprite-url", `url("${cfg.sprite}")`);
+      this._initParticles();
     }
 
     _bindEvents() {
@@ -719,11 +880,21 @@
     _updateParticles(t) {
       const ctx = this.ctx;
       ctx.clearRect(0, 0, this.width, this.height);
-      this._drawStars(ctx, t);
+      const step = Math.max(0, Math.min(3, (t - (this.lastFrame ?? t)) / 16.67));
+      this.lastFrame = t;
+      if (this.themeKey !== "divine") this._drawStars(ctx, t);
       for (let i = 0; i < this.particles.length; i++) {
         const p = this.particles[i];
-        p.x += p.vx + Math.sin(t * 0.001 + p.phase) * 0.16;
-        p.y += p.vy;
+        if (p.petal) {
+          if (!this.stillPetals) {
+            const wind = Math.sin(t * 0.00055) + Math.cos(t * 0.0018 + p.phase);
+            p.x += (p.vx + 0.32 + wind * 0.48) * step;
+            p.y += (p.vy + p.r * 0.046 + 0.22 * Math.sin(t * 0.003 + p.phase)) * step;
+          }
+        } else {
+          p.x += p.vx + Math.sin(t * 0.001 + p.phase) * 0.16;
+          p.y += p.vy;
+        }
         const flicker = 0.65 + 0.35 * Math.sin(t * 0.0024 + p.phase);
         const a = Math.max(0, Math.min(1, p.alpha * flicker));
 
@@ -731,6 +902,21 @@
           ctx.font = `600 ${p.r}px Georgia, serif`;
           ctx.fillStyle = `rgba(${p.color}, ${(a * 0.42).toFixed(3)})`;
           ctx.fillText(p.rune, p.x, p.y);
+        } else if (p.petal) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          const tilt = p.phase + (this.stillPetals ? 0 : t * (0.001 + p.r * 0.00006));
+          ctx.rotate(tilt);
+          ctx.scale(p.r, p.r * (0.16 + 0.84 * Math.abs(Math.cos(tilt * 1.5))));
+          ctx.beginPath();
+          ctx.moveTo(-1, 0);
+          ctx.bezierCurveTo(-0.35, -0.57, 0.7, -0.95, 1, -0.2);
+          ctx.lineTo(0.72, 0);
+          ctx.lineTo(1, 0.2);
+          ctx.bezierCurveTo(0.55, 0.88, -0.25, 0.65, -1, 0);
+          ctx.fillStyle = `rgba(${p.color}, ${0.48 + p.alpha * 0.55})`;
+          ctx.fill();
+          ctx.restore();
         } else {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -738,7 +924,7 @@
           ctx.fill();
         }
 
-        if (p.y < -20 || p.x < -30 || p.x > this.width + 30) {
+        if (p.y < -25 || p.y > this.height + 25 || p.x < -30 || p.x > this.width + 30) {
           this.particles[i] = this._spawnParticle(false);
         }
       }
@@ -749,7 +935,7 @@
       this._updateClock();
       this._updateParallax();
       this._updateParticles(t);
-      this._updateCards(t);
+      if (this.themeKey !== "divine") this._updateCards(t);
       this.rafId = requestAnimationFrame(this._loop);
     };
   }

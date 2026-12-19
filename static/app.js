@@ -8,8 +8,9 @@
     b11__yutianyu: { kingdom: "god", kingdomLabel: "神", title: "B11.001 · 身先士卒", name: "于天雨" },
     b11__wangsiyuan: { kingdom: "qun", kingdomLabel: "群", title: "B11.006 · 智谋绝代", name: "王思远" },
   };
-  const MASCOT_KEY = "b11sha_mascot_general_v2";
+  const MASCOT_KEY = "b11sha_mascot_general_v3";
   const WANG_CUTOUT = "/static/assets/generals/b11__wangsiyuan_cutout.png";
+  const DYNAMIC_GENERALS = new Set(["b11__wangsiyuan", "b11__yutianyu"]);
 
   const state = {
     user: null,
@@ -19,7 +20,7 @@
     myRoomId: null,
     players: [],
     page: "home",
-    mascotId: localStorage.getItem(MASCOT_KEY) || "b11__wangsiyuan",
+    mascotId: localStorage.getItem(MASCOT_KEY) || "b11__yutianyu",
     showcaseMode: false,
     transitioning: false,
     pollTimer: null,
@@ -45,6 +46,7 @@
     authModalClose: document.getElementById("auth-modal-close"),
     railLoginBtn: document.getElementById("rail-login-btn"),
     railRegisterBtn: document.getElementById("rail-register-btn"),
+    railSwapBtn: document.getElementById("rail-swap-btn"),
     pressStartHint: document.getElementById("press-start-hint"),
     loginForm: document.getElementById("login-form"),
     registerForm: document.getElementById("register-form"),
@@ -100,6 +102,8 @@
   }
 
   async function api(path, options = {}) {
+    if (window.B11Cloud) return window.B11Cloud.api(path, options);
+    if (document.documentElement.dataset.cloud) throw new Error("云服务未加载，请刷新页面");
     const res = await fetch(path, {
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", ...(options.headers || {}) },
@@ -168,15 +172,18 @@
 
   // ── 背景与看板将 ──
   function setAuthBg(gid) {
-    const isChrono = gid === "b11__wangsiyuan" && authChrono;
-    els.authView.classList.toggle("chrono-active", Boolean(isChrono));
-    els.authBg.classList.toggle("hidden", Boolean(isChrono));
-    if (authChrono) authChrono.setActive(Boolean(isChrono));
-    if (!isChrono) {
+    const isDynamic = DYNAMIC_GENERALS.has(gid) && authChrono;
+    els.authView.classList.toggle("chrono-active", Boolean(isDynamic));
+    els.authBg.classList.toggle("hidden", Boolean(isDynamic));
+    if (authChrono) {
+      if (isDynamic) authChrono.setTheme(gid);
+      authChrono.setActive(Boolean(isDynamic));
+    }
+    if (!isDynamic) {
       const src = GENERAL_IMAGES[gid] || GENERAL_IMAGES.b11__yutianyu;
       els.authBg.style.backgroundImage = `url("${src}")`;
     }
-    const cap = AUTH_CAPTIONS[gid] || AUTH_CAPTIONS.b11__wangsiyuan;
+    const cap = AUTH_CAPTIONS[gid] || AUTH_CAPTIONS.b11__yutianyu;
     if (els.authCaptionKingdom) {
       els.authCaptionKingdom.className = `kingdom-medallion ${cap.kingdom}`;
       els.authCaptionKingdom.textContent = cap.kingdomLabel;
@@ -189,16 +196,19 @@
   }
 
   function setMascot(gid) {
-    const g = getGeneral(gid) || getGeneral("b11__wangsiyuan") || state.generals[0];
+    const g = getGeneral(gid) || getGeneral("b11__yutianyu") || state.generals[0];
     if (!g) return;
     state.mascotId = g.id;
     localStorage.setItem(MASCOT_KEY, g.id);
 
-    const isChrono = g.id === "b11__wangsiyuan" && lobbyChrono;
-    els.lobbyShell.classList.toggle("chrono-active", Boolean(isChrono));
-    els.lobbyBg.classList.toggle("hidden", Boolean(isChrono));
-    if (lobbyChrono) lobbyChrono.setActive(Boolean(isChrono));
-    if (!isChrono) {
+    const isDynamic = DYNAMIC_GENERALS.has(g.id) && lobbyChrono;
+    els.lobbyShell.classList.toggle("chrono-active", Boolean(isDynamic));
+    els.lobbyBg.classList.toggle("hidden", Boolean(isDynamic));
+    if (lobbyChrono) {
+      if (isDynamic) lobbyChrono.setTheme(g.id);
+      lobbyChrono.setActive(Boolean(isDynamic));
+    }
+    if (!isDynamic) {
       els.lobbyBg.style.backgroundImage = `url("${g.image}")`;
     }
 
@@ -207,9 +217,9 @@
     els.mascotTitle.textContent = `${g.code} · ${g.title}`;
     els.mascotName.textContent = g.name;
     if (els.showcaseBtn) {
-      els.showcaseBtn.classList.toggle("hidden", !isChrono);
+      els.showcaseBtn.classList.toggle("hidden", !isDynamic);
     }
-    if (!isChrono && state.showcaseMode) {
+    if (!isDynamic && state.showcaseMode) {
       setShowcaseMode(false);
     }
   }
@@ -408,6 +418,13 @@
     head.appendChild(el("span", `tag ${isPlaying ? "crimson" : "ok"}`, isPlaying ? "激战中" : "备战中"));
     panel.appendChild(head);
 
+    if (isPlaying && me && window.B11Cloud?.gamePath) {
+      const link = el("a", "sgs-btn crimson", "进入无名杀");
+      const url = new URL(window.B11Cloud.gamePath, location.origin);
+      url.searchParams.set("room", room.id);
+      link.href = url.href;
+      panel.appendChild(link);
+    }
     if (isPlaying && me) {
       const selected = getGeneral(me.selected_general) || state.generals[0];
       if (selected) {
@@ -508,13 +525,13 @@
 
     if (isHost && !isPlaying) {
       const allReady = room.players.every((p) => p.is_ready);
-      const startBtn = el("button", "sgs-btn crimson", room.player_count === 1 ? "开始单人演练" : "开始对局");
+      const startBtn = el("button", "sgs-btn crimson", window.B11Cloud && !window.B11Cloud.gamePath ? "开始大厅演练" : room.player_count === 1 ? "开始单人演练" : "开始对局");
       startBtn.type = "button";
       startBtn.disabled = !allReady;
       startBtn.addEventListener("click", async () => {
         try {
           await api(`/api/rooms/${room.id}/start`, { method: "POST" });
-          showToast("战鼓已擂响，对局开始！");
+          showToast(window.B11Cloud && !window.B11Cloud.gamePath ? "大厅演练已开始，尚未连接无名杀" : "战鼓已擂响，对局开始！");
           await refreshRooms();
         } catch (err) { showToast(err.message, "error"); }
       });
@@ -681,7 +698,7 @@
     if (lobbyChrono) lobbyChrono.setActive(false);
     els.lobbyShell.classList.add("hidden");
     els.authView.classList.remove("hidden");
-    setAuthBg("b11__wangsiyuan");
+    setAuthBg(state.mascotId);
     switchAuthTab("login");
   }
 
@@ -694,6 +711,15 @@
   els.tabRegister.addEventListener("click", () => switchAuthTab("register"));
   els.railLoginBtn.addEventListener("click", () => openAuthModal("login"));
   els.railRegisterBtn.addEventListener("click", () => openAuthModal("register"));
+  if (els.railSwapBtn) {
+    els.railSwapBtn.addEventListener("click", () => {
+      const next = state.mascotId === "b11__yutianyu" ? "b11__wangsiyuan" : "b11__yutianyu";
+      state.mascotId = next;
+      localStorage.setItem(MASCOT_KEY, next);
+      setAuthBg(next);
+      showToast(`已切换为「${next === "b11__yutianyu" ? "于天雨 · 千本鸟居" : "王思远 · 司辰"}」动态主题`);
+    });
+  }
   els.authModalClose.addEventListener("click", closeAuthModal);
   els.authModalBackdrop.addEventListener("click", closeAuthModal);
 
